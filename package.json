@@ -1,33 +1,32 @@
 {
   "name": "react-native-date-picker",
-  "version": "5.0.13",
-  "description": "A datetime picker for React Native. In-modal or inlined. Supports Android and iOS.",
-  "source": "src/index",
-  "main": "src/index.js",
-  "typings": "index.d.ts",
+  "version": "6.0.0",
+  "description": "An inline date and time picker for modern React Native.",
+  "source": "src/index.tsx",
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "react-native": "src/index.tsx",
   "scripts": {
-    "prepublishOnly": "mv README.md githubREADME.md && mv npmREADME.md README.md",
-    "postpublish": "mv README.md npmREADME.md && mv githubREADME.md README.md",
-    "test": "jest src",
-    "install:release": "adb install examples/Rn069/android/app/build/outputs/apk/release/app-release.apk",
-    "install:debug": "adb install examples/Rn069/android/app/build/outputs/apk/debug/app-debug.apk",
-    "build:release": "(cd examples/Rn069/android && ./gradlew assembleRelease) && yarn install:release",
-    "build:debug": "(cd examples/Rn069/android && ./gradlew assembleDebug) && yarn install:debug",
-    "number-picker:generate": "bash ./scripts/generate-number-picker.sh",
-    "number-picker:update-patch": "bash ./scripts/update-patch.sh",
-    "emulator": "bash ./scripts/start-android-emulator.sh",
-    "maestro:ios": "maestro test --include-tags=ios .maestro/",
-    "maestro:android": "maestro test --include-tags=android .maestro/",
-    "typecheck": "yarn tsc",
-    "lint": "yarn eslint ./src"
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "jest --runInBand",
+    "codegen": "node ./scripts/codegen.mjs generate",
+    "codegen:check": "node ./scripts/codegen.mjs check",
+    "number-picker:generate": "node ./scripts/number-picker.mjs generate",
+    "number-picker:check": "node ./scripts/number-picker.mjs check",
+    "maestro:android": "maestro test .maestro/android.yml",
+    "maestro:ios": "maestro test .maestro/ios.yml",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run codegen:check && npm run number-picker:check"
   },
   "repository": {
     "type": "git",
-    "url": "git@github.com:henninghall/react-native-date-picker.git"
+    "url": "git+https://github.com/JaMinsane/react-native-date-picker.git"
   },
   "author": "henninghall",
   "license": "MIT",
-  "homepage": "https://github.com/henninghall/react-native-date-picker",
+  "homepage": "https://github.com/JaMinsane/react-native-date-picker",
   "keywords": [
     "datepicker",
     "date-picker",
@@ -42,38 +41,58 @@
     "react-native-date-picker"
   ],
   "dependencies": {},
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "packageManager": "npm@11.13.0",
   "peerDependencies": {
-    "react": ">= 17.0.1",
-    "react-native": ">= 0.64.3"
+    "react": ">=19.2.3",
+    "react-native": ">=0.86.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.12.10",
-    "@babel/preset-env": "^7.12.11",
-    "@react-native/eslint-config": "0.73.2",
-    "@types/jest": "^29.5.12",
-    "@types/react": "18.3.3",
-    "babel-jest": "^26.6.3",
-    "eslint": "^8.19.0",
-    "eslint-plugin-ft-flow": "^3.0.9",
-    "jest": "^26.6.3",
-    "prettier": "2.8.8",
-    "react-native": "0.74.1",
-    "typescript": "5.4.5"
+    "@babel/core": "^7.29.7",
+    "@eslint/js": "^9.39.4",
+    "@react-native/babel-preset": "0.86.0",
+    "@react-native/jest-preset": "0.86.0",
+    "@react-native/typescript-config": "0.86.0",
+    "@types/jest": "^29.5.14",
+    "@types/react": "^19.2.17",
+    "@types/react-test-renderer": "^19.1.0",
+    "babel-jest": "^29.7.0",
+    "eslint": "^9.39.4",
+    "globals": "^17.7.0",
+    "jest": "29.7.0",
+    "prettier": "3.9.5",
+    "react": "19.2.7",
+    "react-native": "0.86.0",
+    "react-test-renderer": "19.2.7",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.62.1"
   },
   "codegenConfig": {
     "name": "RNDatePickerSpecs",
-    "type": "all",
-    "jsSrcsDir": "src/fabric",
+    "type": "components",
+    "jsSrcsDir": "src",
     "android": {
       "javaPackageName": "com.henninghall.date_picker"
     },
     "ios": {
       "componentProvider": {
         "RNDatePicker": "RNDatePicker"
-      },
-      "modulesProvider": {
-        "RNDatePicker": "RNDatePickerManager"
       }
     }
-  }
+  },
+  "files": [
+    "android/build.gradle",
+    "android/src/main",
+    "ios",
+    "src/index.tsx",
+    "src/RNDatePickerNativeComponent.ts",
+    "src/types.ts",
+    "src/validation.ts",
+    "LICENSE",
+    "README.md",
+    "react-native-date-picker.podspec"
+  ],
+  "private": true
 }

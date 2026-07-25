@@ -10,13 +10,7 @@ package com.henninghall.date_picker;
  * More info about the bug:
  * https://github.com/henninghall/react-native-date-picker/issues/382
  */
-public class HourDisplayBugWorkaround {
-
-    private final State state;
-
-    public HourDisplayBugWorkaround(State state) {
-        this.state = state;
-    }
+public final class HourDisplayBugWorkaround {
 
     private boolean shouldApply(String displayValue) {
         if(displayValue.length() != 1) return false;

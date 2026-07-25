@@ -1,23 +1,23 @@
-appId: com.rn071
-tags:
-  - ios
+appId: org.reactjs.native.example.DatePickerExample
 ---
-# test: can use inline picker
-- runFlow: utils/launch.yml
-- runFlow:
-    file: utils/change-prop.yml
-    env:
-      PROP: locale
-      VALUE: vi-VN
-- runFlow: utils/swipe-wheel-1-down-ios.yml
+- launchApp:
+    clearState: true
+    stopApp: true
+- assertVisible: Date Picker 6
 - assertVisible:
-    text: '2000-01-01 01:00:00'
-
-# test: can use modal
-- launchApp
-- tapOn: Modal
-- tapOn: Select date
-- runFlow: utils/swipe-wheel-1-modal.yml
-- tapOn: Confirm
+    id: primary-date-picker
+- tapOn: time
+- swipe:
+    from:
+      id: primary-date-picker
+    direction: UP
+    duration: 600
+- assertNotVisible: '2026-07-23T15:30:00.000Z'
+- tapOn: dark
+- tapOn: auto
+- scrollUntilVisible:
+    element:
+      id: secondary-date-picker
+    direction: DOWN
 - assertVisible:
-    text: '2000-01-02'
+    id: secondary-date-picker

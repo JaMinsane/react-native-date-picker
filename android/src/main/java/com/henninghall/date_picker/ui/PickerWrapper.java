@@ -9,7 +9,9 @@ class PickerWrapper {
     private final LinearLayout view;
 
     PickerWrapper(View rootView) {
-        view = (LinearLayout) rootView.findViewById(R.id.pickerWrapper);
+        view =
+                (LinearLayout)
+                        rootView.findViewById(R.id.rn_date_picker_wrapper);
         view.setWillNotDraw(false);
     }
 

@@ -16,7 +16,7 @@ public class HourWheel extends Wheel {
 
     public HourWheel(Picker picker, State id) {
         super(picker, id);
-        this.hourDisplayAdjustment = new HourDisplayBugWorkaround(state);
+        this.hourDisplayAdjustment = new HourDisplayBugWorkaround();
     }
 
     @Override

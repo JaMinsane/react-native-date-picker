@@ -1,0 +1,25 @@
+appId: com.datepickerexample
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+- assertVisible: Date Picker 6
+- assertVisible:
+    id: primary-date-picker
+- tapOn: time
+- assertVisible:
+    id: '.*:id/rn_date_picker_minute'
+- swipe:
+    from:
+      id: '.*:id/rn_date_picker_minute'
+    direction: UP
+    duration: 600
+- assertNotVisible: '2026-07-23T15:30:00.000Z'
+- tapOn: dark
+- tapOn: auto
+- scrollUntilVisible:
+    element:
+      id: secondary-date-picker
+    direction: DOWN
+- assertVisible:
+    id: secondary-date-picker

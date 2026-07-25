@@ -25,30 +25,31 @@ import java.util.List;
 public class Wheels {
 
     private final State state;
-    private HourWheel hourWheel;
-    private DayWheel dayWheel;
-    private MinutesWheel minutesWheel;
-    private AmPmWheel ampmWheel;
-    private DateWheel dateWheel;
-    private MonthWheel monthWheel;
-    private YearWheel yearWheel;
-    private View rootView;
+    private final HourWheel hourWheel;
+    private final DayWheel dayWheel;
+    private final MinutesWheel minutesWheel;
+    private final AmPmWheel ampmWheel;
+    private final DateWheel dateWheel;
+    private final MonthWheel monthWheel;
+    private final YearWheel yearWheel;
+    private final View rootView;
     private final PickerWrapper pickerWrapper;
 
-    private HashMap<WheelType, Wheel> wheelPerWheelType;
+    private final HashMap<WheelType, Wheel> wheelPerWheelType;
 
     Wheels(State state, View rootView){
         this.state = state;
         this.rootView = rootView;
         pickerWrapper = new PickerWrapper(rootView);
 
-        yearWheel = new YearWheel(getPickerWithId(R.id.year), state);
-        monthWheel = new MonthWheel(getPickerWithId(R.id.month), state);
-        dateWheel = new DateWheel(getPickerWithId(R.id.date), state);
-        dayWheel = new DayWheel(getPickerWithId(R.id.day), state);
-        minutesWheel = new MinutesWheel(getPickerWithId(R.id.minutes), state);
-        ampmWheel = new AmPmWheel(getPickerWithId(R.id.ampm), state);
-        hourWheel = new HourWheel(getPickerWithId(R.id.hour), state);
+        yearWheel = new YearWheel(getPickerWithId(R.id.rn_date_picker_year), state);
+        monthWheel = new MonthWheel(getPickerWithId(R.id.rn_date_picker_month), state);
+        dateWheel = new DateWheel(getPickerWithId(R.id.rn_date_picker_date), state);
+        dayWheel = new DayWheel(getPickerWithId(R.id.rn_date_picker_day), state);
+        minutesWheel =
+                new MinutesWheel(getPickerWithId(R.id.rn_date_picker_minute), state);
+        ampmWheel = new AmPmWheel(getPickerWithId(R.id.rn_date_picker_am_pm), state);
+        hourWheel = new HourWheel(getPickerWithId(R.id.rn_date_picker_hour), state);
         wheelPerWheelType = getWheelPerType();
         changeAmPmWhenPassingMidnightOrNoon();
     }
@@ -121,14 +122,6 @@ public class Wheels {
         return getDateString(0);
     }
 
-    String getDisplayValue() {
-        StringBuilder sb = new StringBuilder();
-        for (Wheel wheel: getOrderedVisibleWheels()) {
-            sb.append(wheel.getDisplayValue());
-        }
-        return sb.toString();
-    }
-
     private void addInOrder(){
         ArrayList<WheelType> wheels = state.derived.getOrderedVisibleWheels();
         for (WheelType wheelType : wheels) {
@@ -197,5 +190,11 @@ public class Wheels {
             if(wheel.picker.isSpinning()) return true;
         }
         return false;
+    }
+
+    public void dispose() {
+        for (Wheel wheel : getAll()) {
+            wheel.dispose();
+        }
     }
 }

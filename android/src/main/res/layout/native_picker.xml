@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/container"
+    android:id="@+id/rn_date_picker_container"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="horizontal"
@@ -9,14 +9,14 @@
 >
 
     <LinearLayout
-        android:id="@+id/pickerWrapper"
+        android:id="@+id/rn_date_picker_wrapper"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center"
         >
 
         <com.henninghall.date_picker.pickers.AndroidNative
-            android:id="@+id/year"
+            android:id="@+id/rn_date_picker_year"
             android:theme="@style/DatePickerTheme"
             style="@style/android_native"
             android:tag="year"
@@ -25,7 +25,7 @@
             android:focusableInTouchMode="true" />
 
         <com.henninghall.date_picker.pickers.AndroidNative
-            android:id="@+id/month"
+            android:id="@+id/rn_date_picker_month"
             android:theme="@style/DatePickerTheme"
             style="@style/android_native"
             android:tag="month"
@@ -34,7 +34,7 @@
             android:focusableInTouchMode="true" />
 
         <com.henninghall.date_picker.pickers.AndroidNative
-            android:id="@+id/date"
+            android:id="@+id/rn_date_picker_date"
             android:theme="@style/DatePickerTheme"
             style="@style/android_native_small"
             android:tag="date"
@@ -43,7 +43,7 @@
             android:focusableInTouchMode="true" />
 
         <com.henninghall.date_picker.pickers.AndroidNative
-            android:id="@+id/day"
+            android:id="@+id/rn_date_picker_day"
             android:theme="@style/DatePickerTheme"
             style="@style/android_native"
             android:tag="day"
@@ -52,7 +52,7 @@
             android:focusableInTouchMode="true" />
 
         <com.henninghall.date_picker.pickers.AndroidNative
-            android:id="@+id/hour"
+            android:id="@+id/rn_date_picker_hour"
             android:theme="@style/DatePickerTheme"
             style="@style/android_native_small"
             android:tag="hour"
@@ -61,7 +61,7 @@
             android:focusableInTouchMode="true" />
 
         <com.henninghall.date_picker.pickers.AndroidNative
-            android:id="@+id/minutes"
+            android:id="@+id/rn_date_picker_minute"
             android:theme="@style/DatePickerTheme"
             style="@style/android_native_small"
             android:tag="minutes"
@@ -70,7 +70,7 @@
             android:focusableInTouchMode="true" />
 
         <com.henninghall.date_picker.pickers.AndroidNative
-            android:id="@+id/ampm"
+            android:id="@+id/rn_date_picker_am_pm"
             android:theme="@style/DatePickerTheme"
             style="@style/android_native"
             android:tag="ampm"

@@ -1,14 +1,12 @@
 package com.henninghall.date_picker.wheelFunctions;
 
-import android.graphics.Color;
-
 import com.henninghall.date_picker.wheels.Wheel;
 
 public class TextColor implements WheelFunction {
 
-    private final String color;
+    private final int color;
 
-    public TextColor(String color) {
+    public TextColor(int color) {
         this.color = color;
     }
 

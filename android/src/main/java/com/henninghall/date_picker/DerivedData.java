@@ -1,7 +1,5 @@
 package com.henninghall.date_picker;
 
-import android.util.Log;
-
 import com.henninghall.date_picker.models.Mode;
 import com.henninghall.date_picker.models.WheelType;
 
@@ -61,22 +59,19 @@ public class DerivedData {
         String dateTimePattern = dateTimePatternOld.replaceAll("\\('(.+?)'\\)","\\${$1}")
                 .replaceAll("'.+?'","")
                 .replaceAll("\\$\\{(.+?)\\}","('$1')");
-        ArrayList<WheelType> unorderedTypes = new ArrayList(Arrays.asList(WheelType.values()));
+        ArrayList<WheelType> unorderedTypes =
+                new ArrayList<>(Arrays.asList(WheelType.values()));
         ArrayList<WheelType> orderedWheels = new ArrayList<>();
 
         // Always put day wheel first
         unorderedTypes.remove(WheelType.DAY);
         orderedWheels.add(WheelType.DAY);
 
-        for (char c: dateTimePattern.toCharArray()){
-            try {
-                WheelType wheelType = Utils.patternCharToWheelType(c);
-                if (unorderedTypes.contains(wheelType)) {
-                    unorderedTypes.remove(wheelType);
-                    orderedWheels.add(wheelType);
-                }
-            } catch (Exception e) {
-                // ignore unknown pattern chars that not correspond to any wheel type
+        for (char c: dateTimePattern.toCharArray()) {
+            WheelType wheelType = Utils.patternCharToWheelType(c);
+            if (wheelType != null && unorderedTypes.contains(wheelType)) {
+                unorderedTypes.remove(wheelType);
+                orderedWheels.add(wheelType);
             }
         }
         // If AM/PM wheel remains it means that the locale does not have AM/PM by default and it
@@ -86,10 +81,10 @@ public class DerivedData {
             orderedWheels.add(WheelType.AM_PM);
         }
 
-        if(!unorderedTypes.isEmpty()) {
-            Log.e(
-                    "RNDatePicker",
-                    unorderedTypes.size() + " wheel types cannot be ordered. Wheel type 0: " + unorderedTypes.get(0));
+        for (WheelType fallback : WheelType.values()) {
+            if (unorderedTypes.remove(fallback)) {
+                orderedWheels.add(fallback);
+            }
         }
 
         return orderedWheels;
@@ -101,18 +96,10 @@ public class DerivedData {
 
     public boolean usesAmPm(){
         if(state.getIs24HourSource() == locale) return LocaleUtils.localeUsesAmPm(state.getLocale());
-        return Utils.deviceUsesAmPm();
+        return Utils.deviceUsesAmPm(state.getContext());
     }
 
     public boolean hasOnly2Wheels(){
         return state.getMode() == Mode.time && !usesAmPm();
-    }
-
-
-    public String getLastDate() {
-        Calendar lastSelectedDate = state.getLastSelectedDate();
-        String initialDate = state.getIsoDate();
-        if(lastSelectedDate != null) return Utils.dateToIso(lastSelectedDate);
-        return initialDate;
     }
 }

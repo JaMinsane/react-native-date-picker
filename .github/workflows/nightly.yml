@@ -1,0 +1,179 @@
+name: Native smoke
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MAESTRO_VERSION: 2.7.0
+  MAESTRO_SHA256: a4ccab6b604617e7aef6db4f885666056eabe5cfa32befaa3bc994041b8fcbb5
+
+jobs:
+  react-native-nightly:
+    name: React Native nightly compatibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Java
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: microsoft
+          java-version: 17
+      - name: Create a scratch app from the current template
+        run: |
+          npx --yes @react-native-community/cli@20.2.0 init DatePickerNightly \
+            --version next \
+            --directory "${RUNNER_TEMP}/DatePickerNightly" \
+            --pm npm \
+            --skip-install \
+            --install-pods false \
+            --skip-git-init
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import { join } from 'node:path';
+
+          const packagePath = join(
+            process.env.RUNNER_TEMP,
+            'DatePickerNightly',
+            'package.json',
+          );
+          const packageJson = JSON.parse(readFileSync(packagePath, 'utf8'));
+          packageJson.dependencies['react-native'] = 'nightly';
+          packageJson.dependencies['@react-native/new-app-screen'] = 'nightly';
+          packageJson.dependencies['react-native-date-picker'] =
+            `file:${process.env.GITHUB_WORKSPACE}`;
+          for (const dependency of Object.keys(packageJson.devDependencies)) {
+            if (dependency.startsWith('@react-native/')) {
+              packageJson.devDependencies[dependency] = 'nightly';
+            }
+          }
+          writeFileSync(packagePath, `${JSON.stringify(packageJson, null, 2)}\n`);
+          NODE
+      - name: Install the nightly app and local library
+        working-directory: ${{ runner.temp }}/DatePickerNightly
+        run: |
+          npm install
+          cp \
+            node_modules/@react-native/gradle-plugin/gradle/wrapper/gradle-wrapper.jar \
+            android/gradle/wrapper/gradle-wrapper.jar
+          cp \
+            node_modules/@react-native/gradle-plugin/gradle/wrapper/gradle-wrapper.properties \
+            android/gradle/wrapper/gradle-wrapper.properties
+      - name: Build against React Native nightly
+        working-directory: ${{ runner.temp }}/DatePickerNightly/android
+        run: ./gradlew :react-native-date-picker:assembleDebug :app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon
+
+  android:
+    name: Android API ${{ matrix.api-level }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level:
+          - 24
+          - 36
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Java
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: microsoft
+          java-version: 17
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm ci --prefix examples/DatePickerExample
+      - name: Build release APK
+        working-directory: examples/DatePickerExample/android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
+      - name: Install pinned Maestro CLI
+        run: |
+          curl --fail --location --silent --show-error \
+            "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip" \
+            --output "${RUNNER_TEMP}/maestro.zip"
+          echo "${MAESTRO_SHA256}  ${RUNNER_TEMP}/maestro.zip" | sha256sum --check
+          unzip -q "${RUNNER_TEMP}/maestro.zip" -d "${RUNNER_TEMP}/maestro"
+          echo "${RUNNER_TEMP}/maestro/bin" >> "${GITHUB_PATH}"
+      - name: Run local Maestro smoke
+        uses: reactivecircus/android-emulator-runner@b530d96654c385303d652368551fb075bc2f0b6b # v2.35.0
+        with:
+          api-level: ${{ matrix.api-level }}
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            adb install -r examples/DatePickerExample/android/app/build/outputs/apk/release/app-release.apk
+            maestro --version
+            maestro test .maestro/android.yml
+
+  ios:
+    name: Current iOS simulator
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Java
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: microsoft
+          java-version: 17
+      - name: Ruby
+        uses: ruby/setup-ruby@4a9ddd6f338a97768b8006bf671dfbad383215f4 # v1.207.0
+        with:
+          bundler-cache: true
+          working-directory: examples/DatePickerExample
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm ci --prefix examples/DatePickerExample
+      - name: Install pods
+        working-directory: examples/DatePickerExample/ios
+        run: bundle exec pod install
+      - name: Install pinned Maestro CLI
+        run: |
+          curl --fail --location --silent --show-error \
+            "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip" \
+            --output "${RUNNER_TEMP}/maestro.zip"
+          echo "${MAESTRO_SHA256}  ${RUNNER_TEMP}/maestro.zip" | shasum -a 256 -c -
+          unzip -q "${RUNNER_TEMP}/maestro.zip" -d "${RUNNER_TEMP}/maestro"
+          echo "${RUNNER_TEMP}/maestro/bin" >> "${GITHUB_PATH}"
+      - name: Build and run local Maestro smoke
+        working-directory: examples/DatePickerExample/ios
+        run: |
+          DEVICE_UDID="$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')"
+          test -n "${DEVICE_UDID}"
+          xcrun simctl boot "${DEVICE_UDID}" || true
+          xcrun simctl bootstatus "${DEVICE_UDID}" -b
+          xcodebuild \
+            -workspace DatePickerExample.xcworkspace \
+            -scheme DatePickerExample \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination "id=${DEVICE_UDID}" \
+            -derivedDataPath "${RUNNER_TEMP}/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO
+          xcrun simctl install \
+            "${DEVICE_UDID}" \
+            "${RUNNER_TEMP}/DerivedData/Build/Products/Release-iphonesimulator/DatePickerExample.app"
+          maestro --device "${DEVICE_UDID}" test "../../../.maestro/ios.yml"

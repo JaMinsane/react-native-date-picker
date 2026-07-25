@@ -1,32 +1,33 @@
 package com.henninghall.date_picker.pickers;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.Paint;
-import android.os.Build;
 import android.os.Handler;
+import android.os.Looper;
 import android.util.AttributeSet;
-import android.util.Log;
 import android.view.View;
-import android.widget.EditText;
 
-import com.henninghall.date_picker.generated.NumberPicker;
+import androidx.annotation.Nullable;
+
 import com.henninghall.date_picker.Utils;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
+import com.henninghall.date_picker.generated.NumberPicker;
 
 import static android.widget.NumberPicker.OnScrollListener.SCROLL_STATE_IDLE;
 
-public class AndroidNative extends NumberPicker implements Picker {
+public final class AndroidNative extends NumberPicker implements Picker {
+    private static final int MAX_ANIMATED_STEPS = 12;
+    private static final long STEP_DELAY_MILLISECONDS = 32L;
 
-    private Picker.OnValueChangeListener onValueChangedListener;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable settleRunnable = this::settle;
+
+    @Nullable private Picker.OnValueChangeListener onValueChangedListener;
+    @Nullable private OnValueChangeListenerInScrolling listenerInScrolling;
     private int internalSpinState = SCROLL_STATE_IDLE;
-    private OnValueChangeListenerInScrolling listenerInScrolling;
+    private int animationGeneration;
     private boolean isAnimating;
-    private final Handler handler = new Handler();
     private boolean spinning;
+    private boolean respondToAnimation;
 
     public AndroidNative(Context context) {
         super(context);
@@ -42,42 +43,72 @@ public class AndroidNative extends NumberPicker implements Picker {
 
     @Override
     public void setTextAlign(Paint.Align align) {
+        // The AOSP wheel always centers its editable child. Alignment is handled by wheel width.
+    }
+
+    @Override
+    public void smoothScrollToValue(int value) {
+        smoothScrollToValue(value, true);
     }
 
     @Override
     public void smoothScrollToValue(int value, boolean needRespond) {
-        smoothScrollToValue(value);
-    }
-
-    @Override
-    public void setTextColor(String stringColor) {
-        int color = Color.parseColor(stringColor);
-
-        if (Build.VERSION.SDK_INT >= 29) {
-            super.setTextColor(color);
+        int target = clamp(value, 0, getMaxValue());
+        int current = getValue();
+        if (target == current) {
             return;
         }
 
-        try {
-            Field selectorWheelPaintField = getClass().getSuperclass()
-                    .getDeclaredField("mSelectorWheelPaint");
-            selectorWheelPaintField.setAccessible(true);
-            ((Paint) selectorWheelPaintField.get(this)).setColor(color);
-        } catch (NoSuchFieldException e) {
-            Log.w("setSelectedTextColor", e);
-        } catch (IllegalAccessException e) {
-            Log.w("setSelectedTextColor", e);
-        } catch (IllegalArgumentException e) {
-            Log.w("setSelectedTextColor", e);
+        int delta =
+                Utils.getShortestScrollOption(
+                        current,
+                        target,
+                        getMaxValue(),
+                        getWrapSelectorWheel());
+        int moves = Math.abs(delta);
+        if (moves == 0) {
+            return;
         }
 
-        final int count = getChildCount();
-        for (int i = 0; i < count; i++) {
-            View child = getChildAt(i);
-            if (child instanceof EditText)
-                ((EditText) child).setTextColor(color);
+        cancelPendingCallbacks();
+        respondToAnimation = needRespond;
+
+        if (moves > MAX_ANIMATED_STEPS) {
+            setValue(target);
+            if (needRespond) {
+                postSettle();
+            }
+            return;
         }
-        invalidate();
+
+        isAnimating = true;
+        notifySpinnerStateChanged();
+        int generation = animationGeneration;
+        boolean increment = delta > 0;
+        for (int index = 0; index < moves; index++) {
+            boolean last = index == moves - 1;
+            handler.postDelayed(
+                    () -> {
+                        if (generation != animationGeneration) {
+                            return;
+                        }
+                        stepByOne(increment);
+                        if (last) {
+                            isAnimating = false;
+                            if (respondToAnimation) {
+                                postSettle();
+                            } else {
+                                notifySpinnerStateChanged();
+                            }
+                        }
+                    },
+                    index * STEP_DELAY_MILLISECONDS);
+        }
+    }
+
+    @Override
+    public void setTextColor(int color) {
+        super.setTextColor(color);
     }
 
     @Override
@@ -85,11 +116,9 @@ public class AndroidNative extends NumberPicker implements Picker {
         return this;
     }
 
-
     @Override
-    public void setDividerColor(String color){
-        int intColor = Color.parseColor(color);
-        super.setDividerTint(intColor);
+    public void setDividerColor(int color) {
+        super.setDividerTint(color);
     }
 
     @Override
@@ -98,128 +127,98 @@ public class AndroidNative extends NumberPicker implements Picker {
     }
 
     @Override
-    public void smoothScrollToValue(final int value) {
-        final AndroidNative self = this;
-
-        int currentValue = self.getValue();
-        if (value == currentValue) return;
-        int shortestScrollOption = Utils.getShortestScrollOption(currentValue, value, getMaxValue(), getWrapSelectorWheel());
-        final int moves = Math.abs(shortestScrollOption);
-        int timeBetweenScrollsMs = 100;
-        int willStopScrollingInMs = timeBetweenScrollsMs * moves;
-        isAnimating = true;
-        onValueChangedListener.onSpinnerStateChange();
-
-        handler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                isAnimating = false;
-                onValueChangedListener.onSpinnerStateChange();
-            }
-        }, willStopScrollingInMs);
-
-        for (int i = 0; i < moves; i++) {
-            // need some delay between each scroll step to make sure it scrolls to correct value
-            changeValueByOne(shortestScrollOption > 0, i * timeBetweenScrollsMs, i == moves - 1);
-        }
-    }
-
-    private void changeValueByOne(final NumberPicker higherPicker, final boolean increment) {
-        boolean success = false;
-        try {
-            Method method = getClass().getSuperclass().getDeclaredMethod("changeValueByOne", boolean.class);
-            method.setAccessible(true);
-            method.invoke(higherPicker, increment);
-            success = true;
-        } catch (final NoSuchMethodException e) {
-            Log.w("changeValueByOne", e);
-        } catch (final IllegalArgumentException e) {
-            Log.w("changeValueByOne", e);
-        } catch (final IllegalAccessException e) {
-            Log.w("changeValueByOne", e);
-        } catch (final InvocationTargetException e) {
-            Log.w("changeValueByOne", e);
-        } finally {
-            if (!success) {
-                // make step without animation if failed to use reflection method
-                setValue((getValue() + (increment ? 1 : -1)) % getMaxValue());
-            }
-        }
-    }
-
-    private void changeValueByOne(final boolean increment, final int ms, final boolean isLast) {
-        final AndroidNative self = this;
-        handler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                changeValueByOne(self, increment);
-                if (isLast) {
-                    sendEventIn500ms();
-                }
-            }
-        }, ms);
+    public void setFormatter(@Nullable Picker.Formatter formatter) {
+        super.setFormatter(formatter == null ? null : formatter::format);
     }
 
     @Override
-    public void setOnValueChangeListenerInScrolling(final OnValueChangeListenerInScrolling listener) {
+    public void setWidthSamples(@Nullable String[] samples) {
+        super.setWidthSamples(samples);
+    }
+
+    @Override
+    public void setOnValueChangeListenerInScrolling(
+            OnValueChangeListenerInScrolling listener) {
         listenerInScrolling = listener;
     }
 
     @Override
-    public void setOnValueChangedListener(final Picker.OnValueChangeListener listener) {
-        this.onValueChangedListener = listener;
-        final Picker self = this;
+    public void setOnValueChangedListener(Picker.OnValueChangeListener listener) {
+        onValueChangedListener = listener;
+        Picker self = this;
 
-        super.setOnValueChangedListener(new NumberPicker.OnValueChangeListener() {
-            @Override
-            public void onValueChange(NumberPicker numberPicker, int oldVal, int newVal) {
-                if(listenerInScrolling != null) {
-                    listenerInScrolling.onValueChangeInScrolling(self, oldVal, newVal);
-                }
-                // onValueChange is triggered also during scrolling. Since we don't want
-                // to send event during scrolling we make sure wheel is still. This particular
-                // case happens when wheel is tapped, not scrolled.
-                if(internalSpinState == SCROLL_STATE_IDLE) {
-                    sendEventIn500ms();
-                }
-            }
-        });
+        super.setOnValueChangedListener(
+                (numberPicker, oldValue, newValue) -> {
+                    if (listenerInScrolling != null) {
+                        listenerInScrolling.onValueChangeInScrolling(
+                                self,
+                                oldValue,
+                                newValue);
+                    }
+                    if (internalSpinState == SCROLL_STATE_IDLE && !isAnimating) {
+                        postSettle();
+                    }
+                });
 
-        super.setOnScrollListener(new OnScrollListener() {
-            @Override
-            public void onScrollStateChange(NumberPicker numberPicker, int nextState) {
-                sendEventIfStopped(nextState);
-                internalSpinState = nextState;
-                if (nextState != SCROLL_STATE_IDLE){
-                  spinning = true;
-                  onValueChangedListener.onSpinnerStateChange();
-                }
-            }
-        });
+        super.setOnScrollListener(
+                (numberPicker, nextState) -> {
+                    internalSpinState = nextState;
+                    if (nextState == SCROLL_STATE_IDLE) {
+                        postSettle();
+                    } else {
+                        handler.removeCallbacks(settleRunnable);
+                        spinning = true;
+                        notifySpinnerStateChanged();
+                    }
+                });
     }
 
-    private void sendEventIfStopped(int nextState){
-        boolean stoppedScrolling = internalSpinState != SCROLL_STATE_IDLE && nextState == SCROLL_STATE_IDLE;
-        if (stoppedScrolling) {
-            sendEventIn500ms();
-        }
-    }
-
-    private void sendEventIn500ms(){
-        handler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                spinning = false;
-                onValueChangedListener.onValueChange();
-                onValueChangedListener.onSpinnerStateChange();
-            }
-            // the delay make sure the wheel has stopped before sending the value change event
-        }, 500);
+    @Override
+    public void dispose() {
+        cancelPendingCallbacks();
+        onValueChangedListener = null;
+        listenerInScrolling = null;
+        super.setOnValueChangedListener(null);
+        super.setOnScrollListener(null);
     }
 
     @Override
     protected void onDetachedFromWindow() {
+        dispose();
         super.onDetachedFromWindow();
+    }
+
+    private void postSettle() {
+        handler.removeCallbacks(settleRunnable);
+        removeCallbacks(settleRunnable);
+        postOnAnimation(settleRunnable);
+    }
+
+    private void settle() {
+        spinning = false;
+        Picker.OnValueChangeListener listener = onValueChangedListener;
+        if (listener != null) {
+            listener.onValueChange();
+            listener.onSpinnerStateChange();
+        }
+    }
+
+    private void notifySpinnerStateChanged() {
+        Picker.OnValueChangeListener listener = onValueChangedListener;
+        if (listener != null) {
+            listener.onSpinnerStateChange();
+        }
+    }
+
+    private void cancelPendingCallbacks() {
+        animationGeneration++;
         handler.removeCallbacksAndMessages(null);
+        removeCallbacks(settleRunnable);
+        isAnimating = false;
+        spinning = false;
+    }
+
+    private static int clamp(int value, int minimum, int maximum) {
+        return Math.max(minimum, Math.min(value, maximum));
     }
 }

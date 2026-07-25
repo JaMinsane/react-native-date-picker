@@ -1,16 +1,12 @@
 package com.henninghall.date_picker.ui;
 
-import android.view.View;
-
-import com.henninghall.date_picker.Emitter;
+import com.henninghall.date_picker.PickerView;
 import com.henninghall.date_picker.State;
 import com.henninghall.date_picker.wheels.Wheel;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.TimeZone;
 
 public class WheelChangeListenerImpl implements WheelChangeListener {
@@ -18,11 +14,14 @@ public class WheelChangeListenerImpl implements WheelChangeListener {
     private final Wheels wheels;
     private final State state;
     private final UIManager uiManager;
-    private final View rootView;
+    private final PickerView rootView;
     private SpinnerState lastEmittedSpinnerState;
-    private Set<SpinnerStateListener> listeners = new HashSet<>();
 
-    WheelChangeListenerImpl(Wheels wheels, State state, UIManager uiManager, View rootView) {
+    WheelChangeListenerImpl(
+            Wheels wheels,
+            State state,
+            UIManager uiManager,
+            PickerView rootView) {
         this.wheels = wheels;
         this.uiManager = uiManager;
         this.state = state;
@@ -63,10 +62,8 @@ public class WheelChangeListenerImpl implements WheelChangeListener {
             return;
         }
 
-        String displayData = uiManager.getDisplayValueString();
-
         uiManager.updateLastSelectedDate(selectedDate);
-        Emitter.onDateChange(selectedDate, displayData, state.getId(), rootView);
+        rootView.emitDateChange(selectedDate);
     }
 
     @Override
@@ -74,8 +71,7 @@ public class WheelChangeListenerImpl implements WheelChangeListener {
         SpinnerState event = wheels.hasSpinningWheel() ? SpinnerState.spinning : SpinnerState.idle;
         if(event.equals(lastEmittedSpinnerState)) return;
         lastEmittedSpinnerState = event;
-        Emitter.onSpinnerStateChange(event, state.getId(), rootView);
-        for (SpinnerStateListener l: listeners) l.onChange(event);
+        rootView.emitSpinnerStateChange(event);
     }
 
     // Example: Jan 1 returns true, April 31 returns false.
@@ -101,9 +97,8 @@ public class WheelChangeListenerImpl implements WheelChangeListener {
             date.setTime(dateFormat.parse(toParse));
             return date;
         } catch (ParseException e) {
-            e.printStackTrace();
+            return null;
         }
-        return null;
     }
 
     private Calendar getClosestExistingDateInPast(){
@@ -122,9 +117,5 @@ public class WheelChangeListenerImpl implements WheelChangeListener {
             }
         }
         return null;
-    }
-
-    public void addStateListener(SpinnerStateListener listener) {
-        listeners.add(listener);
     }
 }

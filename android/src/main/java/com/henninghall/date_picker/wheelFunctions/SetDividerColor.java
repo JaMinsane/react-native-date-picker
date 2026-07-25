@@ -4,9 +4,9 @@ import com.henninghall.date_picker.wheelFunctions.WheelFunction;
 import com.henninghall.date_picker.wheels.Wheel;
 
 public class SetDividerColor implements WheelFunction {
-    private final String color;
+    private final int color;
 
-    public SetDividerColor(String color) {
+    public SetDividerColor(int color) {
         this.color = color;
     }
 

@@ -1,193 +1,180 @@
 #import "RNDatePicker.h"
 
-#ifdef RCT_NEW_ARCH_ENABLED
-#import "RCTConvert.h"
 #import <React/RCTConversions.h>
 #import <react/renderer/components/RNDatePickerSpecs/ComponentDescriptors.h>
 #import <react/renderer/components/RNDatePickerSpecs/EventEmitters.h>
 #import <react/renderer/components/RNDatePickerSpecs/Props.h>
 #import <react/renderer/components/RNDatePickerSpecs/RCTComponentViewHelpers.h>
+
 #import "RCTFabricComponentsPlugins.h"
 
 using namespace facebook::react;
 
-#else
-#import "RCTUtils.h"
-#import "UIView+React.h"
-#import "RCTComponent.h"
-#endif
+namespace {
 
+NSDate *dateFromEpochMilliseconds(double milliseconds)
+{
+  return [NSDate dateWithTimeIntervalSince1970:milliseconds / 1000.0];
+}
 
-#import "DatePicker.h"
+UIDatePickerMode datePickerModeFromProp(RNDatePickerMode mode)
+{
+  switch (mode) {
+    case RNDatePickerMode::Date:
+      return UIDatePickerModeDate;
+    case RNDatePickerMode::Time:
+      return UIDatePickerModeTime;
+    case RNDatePickerMode::Datetime:
+      return UIDatePickerModeDateAndTime;
+  }
+  abort();
+}
 
+UIUserInterfaceStyle interfaceStyleFromProp(RNDatePickerTheme theme)
+{
+  switch (theme) {
+    case RNDatePickerTheme::Light:
+      return UIUserInterfaceStyleLight;
+    case RNDatePickerTheme::Dark:
+      return UIUserInterfaceStyleDark;
+    case RNDatePickerTheme::Auto:
+      return UIUserInterfaceStyleUnspecified;
+  }
+  abort();
+}
 
-#ifdef RCT_NEW_ARCH_ENABLED
+} // namespace
+
 @interface RNDatePicker () <RCTRNDatePickerViewProtocol>
 @end
-#else
-@interface RNDatePicker ()
-
-@property (nonatomic, copy) RCTBubblingEventBlock onChange;
-@property (nonatomic, assign) NSInteger reactMinuteInterval;
-
-@end
-
-#endif
 
 @implementation RNDatePicker {
-    DatePicker *_picker;
-    UIView *_view;
-    UILabel *_label;
-    NSInteger _reactMinuteInterval;
+  UIView *_container;
+  UIDatePicker *_picker;
 }
 
-#ifdef RCT_NEW_ARCH_ENABLED
 + (ComponentDescriptorProvider)componentDescriptorProvider
 {
-    return concreteComponentDescriptorProvider<RNDatePickerComponentDescriptor>();
-}
-#endif
-
-NSDate* iso8601StringToNSDate(const std::string &iso8601String) {
-    NSString *nsString = [NSString stringWithUTF8String:iso8601String.c_str()];
-    NSISO8601DateFormatter *isoFormatter = [[NSISO8601DateFormatter alloc] init];
-    isoFormatter.formatOptions = NSISO8601DateFormatWithInternetDateTime | NSISO8601DateFormatWithFractionalSeconds;
-    NSDate *date = [isoFormatter dateFromString:nsString];
-    return date;
+  return concreteComponentDescriptorProvider<RNDatePickerComponentDescriptor>();
 }
 
-#ifdef RCT_NEW_ARCH_ENABLED
 - (instancetype)initWithFrame:(CGRect)frame
 {
-    if ((self = [super initWithFrame:frame])) {
-        static const auto defaultProps = std::make_shared<const RNDatePickerProps>();
-        _props = defaultProps;
-        
-        _picker = [[DatePicker alloc] initWithFrame:_view.bounds];
-        [_picker setup];
-        
-        [_picker addTarget:self action:@selector(didChange:)
-          forControlEvents:UIControlEventValueChanged];
-        
-        _reactMinuteInterval = 1;
-        
-        self.contentView = _picker;
-    }
-    return self;
+  if ((self = [super initWithFrame:frame])) {
+    static const auto defaultProps = std::make_shared<const RNDatePickerProps>();
+    _props = defaultProps;
+
+    _container = [UIView new];
+    _container.clipsToBounds = YES;
+
+    _picker = [UIDatePicker new];
+    _picker.calendar = [NSCalendar calendarWithIdentifier:NSCalendarIdentifierGregorian];
+    _picker.datePickerMode = UIDatePickerModeDateAndTime;
+    _picker.minuteInterval = 1;
+    _picker.preferredDatePickerStyle = UIDatePickerStyleWheels;
+    _picker.translatesAutoresizingMaskIntoConstraints = NO;
+    [_picker addTarget:self
+                action:@selector(didChange:)
+      forControlEvents:UIControlEventValueChanged];
+
+    [_container addSubview:_picker];
+    [NSLayoutConstraint activateConstraints:@[
+      [_picker.leadingAnchor constraintEqualToAnchor:_container.leadingAnchor],
+      [_picker.trailingAnchor constraintEqualToAnchor:_container.trailingAnchor],
+      [_picker.topAnchor constraintEqualToAnchor:_container.topAnchor],
+      [_picker.bottomAnchor constraintEqualToAnchor:_container.bottomAnchor],
+    ]];
+
+    self.contentView = _container;
+  }
+  return self;
 }
-#else
-- (instancetype)initWithFrame:(CGRect)frame
+
+- (void)updateProps:(Props::Shared const &)props
+           oldProps:(Props::Shared const &)oldProps
 {
-    if ((self = [super initWithFrame:frame])) {
-        [self setup];
-        [self addTarget:self action:@selector(didChange)
-       forControlEvents:UIControlEventValueChanged];
-        _reactMinuteInterval = 1;
+  const bool initialUpdate = oldProps == nullptr;
+  const auto &previous = *std::static_pointer_cast<const RNDatePickerProps>(
+      oldProps ? oldProps : _props);
+  const auto &next = *std::static_pointer_cast<const RNDatePickerProps>(props);
+
+  if (initialUpdate || previous.mode != next.mode) {
+    _picker.datePickerMode = datePickerModeFromProp(next.mode);
+  }
+
+  if (initialUpdate || previous.locale != next.locale) {
+    _picker.locale =
+        next.locale.empty()
+        ? nil
+        : [NSLocale localeWithLocaleIdentifier:RCTNSStringFromString(next.locale)];
+  }
+
+  if (initialUpdate || previous.timeZoneName != next.timeZoneName) {
+    _picker.timeZone =
+        next.timeZoneName.empty()
+        ? nil
+        : [NSTimeZone timeZoneWithName:RCTNSStringFromString(next.timeZoneName)];
+  }
+
+  const bool minimumChanged = initialUpdate ||
+      previous.hasMinimumDate != next.hasMinimumDate ||
+      previous.minimumDate != next.minimumDate;
+  const bool maximumChanged = initialUpdate ||
+      previous.hasMaximumDate != next.hasMaximumDate ||
+      previous.maximumDate != next.maximumDate;
+  if (minimumChanged || maximumChanged) {
+    _picker.minimumDate = nil;
+    _picker.maximumDate = nil;
+    if (next.hasMinimumDate) {
+      _picker.minimumDate = dateFromEpochMilliseconds(next.minimumDate);
     }
-    return self;
+    if (next.hasMaximumDate) {
+      _picker.maximumDate = dateFromEpochMilliseconds(next.maximumDate);
+    }
+  }
+
+  if (initialUpdate || previous.minuteInterval != next.minuteInterval ||
+      previous.mode != next.mode) {
+    _picker.minuteInterval = next.minuteInterval;
+  }
+
+  if (initialUpdate || previous.theme != next.theme) {
+    const UIUserInterfaceStyle style = interfaceStyleFromProp(next.theme);
+    self.overrideUserInterfaceStyle = style;
+    _container.overrideUserInterfaceStyle = style;
+    _picker.overrideUserInterfaceStyle = style;
+  }
+
+  if (initialUpdate || previous.date != next.date || minimumChanged ||
+      maximumChanged) {
+    NSDate *date = dateFromEpochMilliseconds(next.date);
+    if (_picker.minimumDate && [date compare:_picker.minimumDate] == NSOrderedAscending) {
+      date = _picker.minimumDate;
+    }
+    if (_picker.maximumDate && [date compare:_picker.maximumDate] == NSOrderedDescending) {
+      date = _picker.maximumDate;
+    }
+    [_picker setDate:date animated:NO];
+  }
+
+  [super updateProps:props oldProps:oldProps];
 }
-#endif
 
-
-RCT_NOT_IMPLEMENTED(- (instancetype)initWithCoder:(NSCoder *)aDecoder)
-
-#ifdef RCT_NEW_ARCH_ENABLED
-- (void)setContentView:(UIView *)contentView
+- (void)didChange:(UIDatePicker *)sender
 {
-    [super setContentView:_picker];
+  const auto emitter =
+      std::dynamic_pointer_cast<const RNDatePickerEventEmitter>(_eventEmitter);
+  if (emitter) {
+    emitter->onChange(
+        RNDatePickerEventEmitter::OnChange{
+            .timestamp = sender.date.timeIntervalSince1970 * 1000.0,
+        });
+  }
 }
 
-- (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &)oldProps
-{
-    const auto &oldViewProps = *std::static_pointer_cast<RNDatePickerProps const>(oldProps ? oldProps : _props); //_props equ
-    const auto &newViewProps = *std::static_pointer_cast<RNDatePickerProps const>(props);
-    
-    //  date
-    if(oldViewProps.date != newViewProps.date) {
-        [_picker setDate: iso8601StringToNSDate(newViewProps.date)];
-    }
-    
-    //  locale
-    if(oldViewProps.locale != newViewProps.locale) {
-        NSString *convertedLocale = RCTNSStringFromString(newViewProps.locale);
-        NSLocale *locale = [[NSLocale alloc] initWithLocaleIdentifier:convertedLocale];
-        [_picker setLocale:locale];
-    }
-    
-    // maximumDate
-    if(oldViewProps.maximumDate != newViewProps.maximumDate) {
-        [_picker setMaximumDate: iso8601StringToNSDate(newViewProps.maximumDate)];
-    }
-    
-    //  minimumDate
-    if(oldViewProps.minimumDate != newViewProps.minimumDate) {
-        [_picker setMinimumDate: iso8601StringToNSDate(newViewProps.minimumDate)];
-    }
-    
-    //  setMinuteInterval
-    if (oldViewProps.minuteInterval != newViewProps.minuteInterval) {
-        [_picker setMinuteInterval:newViewProps.minuteInterval];
-        _reactMinuteInterval = newViewProps.minuteInterval;
-    }
-    
-    // mode
-    if (oldViewProps.mode != newViewProps.mode) {
-        if(newViewProps.mode == RNDatePickerMode::Time) [_picker setDatePickerMode:UIDatePickerModeTime];
-        if(newViewProps.mode == RNDatePickerMode::Date) [_picker setDatePickerMode:UIDatePickerModeDate];
-        if(newViewProps.mode == RNDatePickerMode::Datetime) [_picker setDatePickerMode:UIDatePickerModeDateAndTime];
-        // We need to set minuteInterval after setting datePickerMode, otherwise minuteInterval is invalid in time mode.
-        _picker.minuteInterval = _reactMinuteInterval;
-    }
-    
-    //  timeZoneOffsetInMinutes
-    if (oldViewProps.timeZoneOffsetInMinutes != newViewProps.timeZoneOffsetInMinutes) {
-        NSString *newString = RCTNSStringFromString(newViewProps.timeZoneOffsetInMinutes);
-        [_picker setTimeZoneOffsetInMinutes:newString];
-    }
-    
-    // text color
-    if(oldViewProps.textColor != newViewProps.textColor){
-        NSString *textColor = RCTNSStringFromString(newViewProps.textColor);
-        [_picker setTextColorProp:textColor];
-    }
-    
-    [super updateProps:props oldProps:oldProps];
-}
-
--(void)didChange:(RNDatePicker *)sender
-{
-    std::dynamic_pointer_cast<const RNDatePickerEventEmitter>(_eventEmitter)
-    ->onChange(RNDatePickerEventEmitter::OnChange{ .timestamp = _picker.date.timeIntervalSince1970 * 1000.0f });
-}
-
+@end
 
 Class<RCTComponentViewProtocol> RNDatePickerCls(void)
 {
-    return RNDatePicker.class;
+  return RNDatePicker.class;
 }
-
-#else
-- (void)didChange
-{
-    if (_onChange) {
-        _onChange(@{ @"timestamp": @(self.date.timeIntervalSince1970 * 1000.0) });
-    }
-}
-
-- (void)setDatePickerMode:(UIDatePickerMode)datePickerMode
-{
-  [super setDatePickerMode:datePickerMode];
-  // We need to set minuteInterval after setting datePickerMode, otherwise minuteInterval is invalid in time mode.
-  self.minuteInterval = _reactMinuteInterval;
-}
-
-- (void)setMinuteInterval:(NSInteger)minuteInterval
-{
-  [super setMinuteInterval:minuteInterval];
-  _reactMinuteInterval = minuteInterval;
-}
-
-#endif
-
-
-@end

@@ -3,7 +3,7 @@ package com.henninghall.date_picker;
 import java.util.EnumMap;
 import java.util.HashMap;
 
-public class Formats {
+public final class Formats {
 
     public static EnumMap<Format, String> defaultFormat = mapOf("EEE, MMM d", "d", "y");
 
@@ -12,12 +12,15 @@ public class Formats {
     }
 
     public static String get(String locale, Format format) throws FormatNotFoundException {
-        try {
-            return map.get(locale).get(format)
-                    .replaceAll(",", "");
-        } catch (NullPointerException e) {
+        EnumMap<Format, String> localeFormats = map.get(locale);
+        if (localeFormats == null) {
             throw new FormatNotFoundException();
         }
+        String value = localeFormats.get(format);
+        if (value == null) {
+            throw new FormatNotFoundException();
+        }
+        return value.replaceAll(",", "");
     }
 
     private static HashMap<String, EnumMap<Format, String>> map = new HashMap<String, EnumMap<Format, String>>() {{

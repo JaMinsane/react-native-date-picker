@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/com/henninghall/date_picker/generated/NumberPicker.java b/android/src/main/java/com/henninghall/date_picker/generated/NumberPicker.java
-index e600b4f..e4b48ef 100644
+index 8396c7a..4eb4fbb 100644
 --- a/android/src/main/java/com/henninghall/date_picker/generated/NumberPicker.java
 +++ b/android/src/main/java/com/henninghall/date_picker/generated/NumberPicker.java
 @@ -14,17 +14,9 @@
@@ -23,7 +23,7 @@ index e600b4f..e4b48ef 100644
  import android.content.Context;
  import android.content.res.ColorStateList;
  import android.content.res.TypedArray;
-@@ -53,14 +45,26 @@ import android.view.VelocityTracker;
+@@ -53,15 +45,26 @@ import android.view.VelocityTracker;
  import android.view.View;
  import android.view.ViewConfiguration;
  import android.view.accessibility.AccessibilityEvent;
@@ -33,6 +33,7 @@ index e600b4f..e4b48ef 100644
  import android.view.animation.DecelerateInterpolator;
  import android.view.inputmethod.EditorInfo;
  import android.view.inputmethod.InputMethodManager;
+-import android.widget.flags.Flags;
 -
 -import com.android.internal.R;
 +import android.widget.Button;
@@ -53,7 +54,7 @@ index e600b4f..e4b48ef 100644
  
  import java.lang.annotation.Retention;
  import java.lang.annotation.RetentionPolicy;
-@@ -107,13 +111,11 @@ import java.util.Locale;
+@@ -108,13 +111,11 @@ import java.util.Locale;
   * For an example of using this widget, see {@link android.widget.TimePicker}.
   * </p>
   */
@@ -67,7 +68,7 @@ index e600b4f..e4b48ef 100644
      private static final int SELECTOR_WHEEL_ITEM_COUNT = 3;
  
      /**
-@@ -124,13 +126,12 @@ public class NumberPicker extends LinearLayout {
+@@ -125,13 +126,12 @@ public class NumberPicker extends LinearLayout {
      /**
       * The index of the middle selector item.
       */
@@ -82,7 +83,7 @@ index e600b4f..e4b48ef 100644
  
      /**
       * The the duration for adjusting the selector wheel.
-@@ -157,11 +158,6 @@ public class NumberPicker extends LinearLayout {
+@@ -158,11 +158,6 @@ public class NumberPicker extends LinearLayout {
       */
      private static final int UNSCALED_DEFAULT_SELECTION_DIVIDERS_DISTANCE = 48;
  
@@ -94,7 +95,7 @@ index e600b4f..e4b48ef 100644
      /**
       * Constant for unspecified size.
       */
-@@ -172,6 +168,10 @@ public class NumberPicker extends LinearLayout {
+@@ -173,6 +168,10 @@ public class NumberPicker extends LinearLayout {
       */
      private boolean mWrapSelectorWheelPreferred = true;
  
@@ -105,7 +106,7 @@ index e600b4f..e4b48ef 100644
      /**
       * Use a custom NumberPicker formatting callback to use two-digit minutes
       * strings like "01". Keeping a static formatter etc. is the most efficient
-@@ -208,7 +208,10 @@ public class NumberPicker extends LinearLayout {
+@@ -209,7 +208,10 @@ public class NumberPicker extends LinearLayout {
          }
  
          private static char getZeroDigit(Locale locale) {
@@ -117,7 +118,7 @@ index e600b4f..e4b48ef 100644
          }
  
          private java.util.Formatter createFormatter(Locale locale) {
-@@ -221,7 +224,6 @@ public class NumberPicker extends LinearLayout {
+@@ -222,7 +224,6 @@ public class NumberPicker extends LinearLayout {
      /**
       * @hide
       */
@@ -125,15 +126,19 @@ index e600b4f..e4b48ef 100644
      public static final Formatter getTwoDigitFormatter() {
          return sTwoDigitFormatter;
      }
-@@ -239,7 +241,6 @@ public class NumberPicker extends LinearLayout {
+@@ -240,9 +241,10 @@ public class NumberPicker extends LinearLayout {
      /**
       * The text for showing the current value.
       */
 -    @UnsupportedAppUsage
      private final EditText mInputText;
  
++    private boolean mUpdatingInputText;
++
      /**
-@@ -250,7 +251,6 @@ public class NumberPicker extends LinearLayout {
+      * The distance between the two selection dividers.
+      */
+@@ -251,7 +253,6 @@ public class NumberPicker extends LinearLayout {
      /**
       * The min height of this widget.
       */
@@ -141,7 +146,7 @@ index e600b4f..e4b48ef 100644
      private final int mMinHeight;
  
      /**
-@@ -261,7 +261,6 @@ public class NumberPicker extends LinearLayout {
+@@ -262,7 +263,6 @@ public class NumberPicker extends LinearLayout {
      /**
       * The max width of this widget.
       */
@@ -149,7 +154,7 @@ index e600b4f..e4b48ef 100644
      private final int mMinWidth;
  
      /**
-@@ -277,7 +276,6 @@ public class NumberPicker extends LinearLayout {
+@@ -278,7 +278,6 @@ public class NumberPicker extends LinearLayout {
      /**
       * The height of the text.
       */
@@ -157,7 +162,19 @@ index e600b4f..e4b48ef 100644
      private final int mTextSize;
  
      /**
-@@ -298,7 +296,6 @@ public class NumberPicker extends LinearLayout {
+@@ -291,6 +290,11 @@ public class NumberPicker extends LinearLayout {
+      */
+     private String[] mDisplayedValues;
+ 
++    /**
++     * Sample strings used to compute the max width when formatted dynamically.
++     */
++    private String[] mWidthSamples;
++
+     /**
+      * Lower value of the range of numbers allowed for the NumberPicker
+      */
+@@ -299,7 +303,6 @@ public class NumberPicker extends LinearLayout {
      /**
       * Upper value of the range of numbers allowed for the NumberPicker
       */
@@ -165,7 +182,7 @@ index e600b4f..e4b48ef 100644
      private int mMaxValue;
  
      /**
-@@ -309,7 +306,6 @@ public class NumberPicker extends LinearLayout {
+@@ -310,7 +313,6 @@ public class NumberPicker extends LinearLayout {
      /**
       * Listener to be notified upon current value change.
       */
@@ -173,7 +190,7 @@ index e600b4f..e4b48ef 100644
      private OnValueChangeListener mOnValueChangeListener;
  
      /**
-@@ -335,13 +331,11 @@ public class NumberPicker extends LinearLayout {
+@@ -336,13 +338,11 @@ public class NumberPicker extends LinearLayout {
      /**
       * The selector indices whose value are show by the selector.
       */
@@ -187,7 +204,7 @@ index e600b4f..e4b48ef 100644
      private final Paint mSelectorWheelPaint;
  
      /**
-@@ -367,7 +361,6 @@ public class NumberPicker extends LinearLayout {
+@@ -368,7 +368,6 @@ public class NumberPicker extends LinearLayout {
      /**
       * The {@link Scroller} responsible for flinging the selector.
       */
@@ -195,15 +212,34 @@ index e600b4f..e4b48ef 100644
      private final Scroller mFlingScroller;
  
      /**
-@@ -429,7 +422,6 @@ public class NumberPicker extends LinearLayout {
+@@ -420,24 +419,18 @@ public class NumberPicker extends LinearLayout {
+     /**
+      * @see ViewConfiguration#getScaledTouchSlop()
+      */
+-    private final int mTouchSlop;
++    private int mTouchSlop;
+ 
+     /**
+      * @see ViewConfiguration#getScaledMinimumFlingVelocity()
+      */
+-    private final int mMinimumFlingVelocity;
++    private int mMinimumFlingVelocity;
+ 
      /**
       * @see ViewConfiguration#getScaledMaximumFlingVelocity()
       */
 -    @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
      private int mMaximumFlingVelocity;
  
+-    /**
+-     * @see ViewConfiguration#getTapTimeoutMillis()
+-     */
+-    private final int mTapTimeoutMillis;
+-
      /**
-@@ -450,13 +442,11 @@ public class NumberPicker extends LinearLayout {
+      * Flag whether the selector should wrap around.
+      */
+@@ -456,13 +449,11 @@ public class NumberPicker extends LinearLayout {
      /**
       * Divider for showing item to be selected while scrolling
       */
@@ -217,7 +253,7 @@ index e600b4f..e4b48ef 100644
      private int mSelectionDividerHeight;
  
      /**
-@@ -540,7 +530,7 @@ public class NumberPicker extends LinearLayout {
+@@ -546,7 +537,7 @@ public class NumberPicker extends LinearLayout {
       */
      public interface OnScrollListener {
          /** @hide */
@@ -226,7 +262,7 @@ index e600b4f..e4b48ef 100644
                  SCROLL_STATE_IDLE,
                  SCROLL_STATE_TOUCH_SCROLL,
                  SCROLL_STATE_FLING
-@@ -605,7 +595,7 @@ public class NumberPicker extends LinearLayout {
+@@ -611,7 +602,7 @@ public class NumberPicker extends LinearLayout {
       * @param attrs A collection of attributes.
       */
      public NumberPicker(Context context, AttributeSet attrs) {
@@ -235,7 +271,7 @@ index e600b4f..e4b48ef 100644
      }
  
      /**
-@@ -640,23 +630,28 @@ public class NumberPicker extends LinearLayout {
+@@ -646,23 +637,28 @@ public class NumberPicker extends LinearLayout {
          // process style attributes
          final TypedArray attributesArray = context.obtainStyledAttributes(
                  attrs, R.styleable.NumberPicker, defStyleAttr, defStyleRes);
@@ -247,10 +283,10 @@ index e600b4f..e4b48ef 100644
 +            saveAttributeDataForStyleable(context, R.styleable.NumberPicker,
 +                    attrs, attributesArray, defStyleAttr, defStyleRes);
 +        }
++
++        final int layoutResId = R.layout.number_picker_material;
  
 -        mHasSelectorWheel = (layoutResId != DEFAULT_LAYOUT_RESOURCE_ID);
-+        final int layoutResId = R.layout.number_picker_material;
-+
 +
 +        mHasSelectorWheel = true;
  
@@ -273,7 +309,7 @@ index e600b4f..e4b48ef 100644
              if (selectionDivider.isStateful()) {
                  selectionDivider.setState(getDrawableState());
              }
-@@ -711,6 +706,7 @@ public class NumberPicker extends LinearLayout {
+@@ -717,6 +713,7 @@ public class NumberPicker extends LinearLayout {
          // draw() method to be called. Therefore, we declare we will draw.
          setWillNotDraw(!mHasSelectorWheel);
  
@@ -281,7 +317,7 @@ index e600b4f..e4b48ef 100644
          LayoutInflater inflater = (LayoutInflater) getContext().getSystemService(
                  Context.LAYOUT_INFLATER_SERVICE);
          inflater.inflate(layoutResId, this, true);
-@@ -719,11 +715,6 @@ public class NumberPicker extends LinearLayout {
+@@ -725,11 +722,6 @@ public class NumberPicker extends LinearLayout {
              public void onClick(View v) {
                  hideSoftInput();
                  mInputText.clearFocus();
@@ -293,7 +329,7 @@ index e600b4f..e4b48ef 100644
              }
          };
  
-@@ -731,32 +722,13 @@ public class NumberPicker extends LinearLayout {
+@@ -737,35 +729,16 @@ public class NumberPicker extends LinearLayout {
              public boolean onLongClick(View v) {
                  hideSoftInput();
                  mInputText.clearFocus();
@@ -327,8 +363,12 @@ index e600b4f..e4b48ef 100644
 +        mDecrementButton = null;
  
          // input text
-         mInputText = findViewById(R.id.numberpicker_input);
-@@ -771,7 +743,7 @@ public class NumberPicker extends LinearLayout {
+-        mInputText = findViewById(R.id.numberpicker_input);
++        mInputText = findViewById(R.id.rn_date_picker_input);
+         mInputText.setOnFocusChangeListener(new OnFocusChangeListener() {
+             public void onFocusChange(View v, boolean hasFocus) {
+                 if (hasFocus) {
+@@ -777,7 +750,7 @@ public class NumberPicker extends LinearLayout {
              }
          });
          mInputText.setFilters(new InputFilter[] {
@@ -337,7 +377,29 @@ index e600b4f..e4b48ef 100644
          });
  
          mInputText.setRawInputType(InputType.TYPE_CLASS_NUMBER);
-@@ -808,9 +780,11 @@ public class NumberPicker extends LinearLayout {
+@@ -786,8 +759,6 @@ public class NumberPicker extends LinearLayout {
+         // initialize constants
+         ViewConfiguration configuration = ViewConfiguration.get(context);
+         mTouchSlop = configuration.getScaledTouchSlop();
+-        mTapTimeoutMillis = android.companion.virtualdevice.flags.Flags.viewconfigurationApis()
+-                ? configuration.getTapTimeoutMillis() : ViewConfiguration.getTapTimeout();
+         mMinimumFlingVelocity = configuration.getScaledMinimumFlingVelocity();
+         mMaximumFlingVelocity = configuration.getScaledMaximumFlingVelocity()
+                 / SELECTOR_MAX_FLING_VELOCITY_ADJUSTMENT;
+@@ -798,11 +769,7 @@ public class NumberPicker extends LinearLayout {
+         paint.setAntiAlias(true);
+         paint.setTextAlign(Align.CENTER);
+         paint.setTextSize(mTextSize);
+-        if (Flags.fixUnboldedTypefaceForNumberpicker()) {
+-            paint.setTypeface(mInputText.getPaint().getTypeface());
+-        } else {
+-            paint.setTypeface(mInputText.getTypeface());
+-        }
++        paint.setTypeface(mInputText.getTypeface());
+         ColorStateList colors = mInputText.getTextColors();
+         int color = colors.getColorForState(ENABLED_STATE_SET, Color.WHITE);
+         paint.setColor(color);
+@@ -820,9 +787,11 @@ public class NumberPicker extends LinearLayout {
          }
  
          // Should be focusable by default, as the text view whose visibility changes is focusable
@@ -352,7 +414,29 @@ index e600b4f..e4b48ef 100644
          }
      }
  
-@@ -1081,7 +1055,7 @@ public class NumberPicker extends LinearLayout {
+@@ -940,10 +909,10 @@ public class NumberPicker extends LinearLayout {
+                     onScrollerFinished(mAdjustScroller);
+                 } else if (mLastDownEventY < mTopSelectionDividerTop) {
+                     postChangeCurrentByOneFromLongPress(
+-                            false, getLongPressTimeoutMillis());
++                            false, ViewConfiguration.getLongPressTimeout());
+                 } else if (mLastDownEventY > mBottomSelectionDividerBottom) {
+                     postChangeCurrentByOneFromLongPress(
+-                            true, getLongPressTimeoutMillis());
++                            true, ViewConfiguration.getLongPressTimeout());
+                 } else {
+                     mPerformClickOnTap = true;
+                     postBeginSoftInputOnLongPressCommand();
+@@ -997,7 +966,7 @@ public class NumberPicker extends LinearLayout {
+                     int eventY = (int) event.getY();
+                     int deltaMoveY = (int) Math.abs(eventY - mLastDownEventY);
+                     long deltaTime = event.getEventTime() - mLastDownEventTime;
+-                    if (deltaMoveY <= mTouchSlop && deltaTime < mTapTimeoutMillis) {
++                    if (deltaMoveY <= mTouchSlop && deltaTime < ViewConfiguration.getTapTimeout()) {
+                         if (mPerformClickOnTap) {
+                             mPerformClickOnTap = false;
+                             performClick();
+@@ -1093,7 +1062,7 @@ public class NumberPicker extends LinearLayout {
          if (!mHasSelectorWheel) {
              return super.dispatchHoverEvent(event);
          }
@@ -361,7 +445,7 @@ index e600b4f..e4b48ef 100644
              final int eventY = (int) event.getY();
              final int hoveredVirtualViewId;
              if (eventY < mTopSelectionDividerTop) {
-@@ -1093,7 +1067,7 @@ public class NumberPicker extends LinearLayout {
+@@ -1105,7 +1074,7 @@ public class NumberPicker extends LinearLayout {
              }
              final int action = event.getActionMasked();
              AccessibilityNodeProviderImpl provider =
@@ -370,7 +454,21 @@ index e600b4f..e4b48ef 100644
              switch (action) {
                  case MotionEvent.ACTION_HOVER_ENTER: {
                      provider.sendAccessibilityEventForVirtualView(hoveredVirtualViewId,
-@@ -1312,7 +1286,10 @@ public class NumberPicker extends LinearLayout {
+@@ -1266,6 +1235,13 @@ public class NumberPicker extends LinearLayout {
+         updateInputTextView();
+     }
+ 
++    public void setWidthSamples(String[] widthSamples) {
++        mWidthSamples = widthSamples;
++        tryComputeMaxWidth();
++        requestLayout();
++        invalidate();
++    }
++
+     /**
+      * Set the current value for the number picker.
+      * <p>
+@@ -1324,7 +1300,10 @@ public class NumberPicker extends LinearLayout {
       */
      private void showSoftInput() {
          InputMethodManager inputMethodManager =
@@ -382,7 +480,7 @@ index e600b4f..e4b48ef 100644
          if (inputMethodManager != null) {
              if (mHasSelectorWheel) {
                  mInputText.setVisibility(View.VISIBLE);
-@@ -1327,9 +1304,12 @@ public class NumberPicker extends LinearLayout {
+@@ -1339,9 +1318,12 @@ public class NumberPicker extends LinearLayout {
       */
      private void hideSoftInput() {
          InputMethodManager inputMethodManager =
@@ -398,7 +496,54 @@ index e600b4f..e4b48ef 100644
          }
          if (mHasSelectorWheel) {
              mInputText.setVisibility(View.INVISIBLE);
-@@ -1563,7 +1543,6 @@ public class NumberPicker extends LinearLayout {
+@@ -1356,7 +1338,18 @@ public class NumberPicker extends LinearLayout {
+             return;
+         }
+         int maxTextWidth = 0;
+-        if (mDisplayedValues == null) {
++        String[] valuesToMeasure = mWidthSamples != null ? mWidthSamples : mDisplayedValues;
++        if (valuesToMeasure != null) {
++            for (String value : valuesToMeasure) {
++                if (value == null) {
++                    continue;
++                }
++                float width = mSelectorWheelPaint.measureText(value);
++                if (width > maxTextWidth) {
++                    maxTextWidth = (int) Math.ceil(width);
++                }
++            }
++        } else {
+             float maxDigitWidth = 0;
+             for (int i = 0; i <= 9; i++) {
+                 final float digitWidth = mSelectorWheelPaint.measureText(formatNumberWithLocale(i));
+@@ -1371,14 +1364,6 @@ public class NumberPicker extends LinearLayout {
+                 current = current / 10;
+             }
+             maxTextWidth = (int) (numberOfDigits * maxDigitWidth);
+-        } else {
+-            final int valueCount = mDisplayedValues.length;
+-            for (int i = 0; i < valueCount; i++) {
+-                final float textWidth = mSelectorWheelPaint.measureText(mDisplayedValues[i]);
+-                if (textWidth > maxTextWidth) {
+-                    maxTextWidth = (int) textWidth;
+-                }
+-            }
+         }
+         maxTextWidth += mInputText.getPaddingLeft() + mInputText.getPaddingRight();
+         if (mMaxWidth != maxTextWidth) {
+@@ -1557,6 +1542,11 @@ public class NumberPicker extends LinearLayout {
+         if (mDisplayedValues == displayedValues) {
+             return;
+         }
++        if (displayedValues != null
++                && displayedValues.length != mMaxValue - mMinValue + 1) {
++            throw new IllegalArgumentException(
++                    "displayedValues length must match the selectable range");
++        }
+         mDisplayedValues = displayedValues;
+         if (mDisplayedValues != null) {
+             // Allow text entry rather than strictly numeric entry.
+@@ -1575,7 +1565,6 @@ public class NumberPicker extends LinearLayout {
       *
       * @hide
       */
@@ -406,7 +551,7 @@ index e600b4f..e4b48ef 100644
      public CharSequence getDisplayedValueForCurrentSelection() {
          // The cache field itself is initialized at declaration time, and since it's final, it
          // can't be null here. The cache is updated in ensureCachedScrollSelectorValue which is
-@@ -1631,16 +1610,6 @@ public class NumberPicker extends LinearLayout {
+@@ -1643,16 +1632,6 @@ public class NumberPicker extends LinearLayout {
          }
      }
  
@@ -423,7 +568,7 @@ index e600b4f..e4b48ef 100644
      @Override
      protected void onDraw(Canvas canvas) {
          if (!mHasSelectorWheel) {
-@@ -1648,7 +1617,7 @@ public class NumberPicker extends LinearLayout {
+@@ -1660,7 +1639,7 @@ public class NumberPicker extends LinearLayout {
              return;
          }
          final boolean showSelectorWheel = mHideWheelUntilFocused ? hasFocus() : true;
@@ -432,7 +577,7 @@ index e600b4f..e4b48ef 100644
          float y = mCurrentScrollOffset;
  
          // draw the virtual buttons pressed state if needed
-@@ -1656,13 +1625,13 @@ public class NumberPicker extends LinearLayout {
+@@ -1668,13 +1647,13 @@ public class NumberPicker extends LinearLayout {
                  && mScrollState == OnScrollListener.SCROLL_STATE_IDLE) {
              if (mDecrementVirtualButtonPressed) {
                  mVirtualButtonPressedDrawable.setState(PRESSED_STATE_SET);
@@ -449,7 +594,7 @@ index e600b4f..e4b48ef 100644
                  mVirtualButtonPressedDrawable.draw(canvas);
              }
          }
-@@ -1678,7 +1647,7 @@ public class NumberPicker extends LinearLayout {
+@@ -1690,7 +1669,7 @@ public class NumberPicker extends LinearLayout {
              // IME they may see a dimmed version of the old value intermixed
              // with the new one.
              if ((showSelectorWheel && i != SELECTOR_MIDDLE_ITEM_INDEX) ||
@@ -458,7 +603,7 @@ index e600b4f..e4b48ef 100644
                  canvas.drawText(scrollSelectorValue, x, y, mSelectorWheelPaint);
              }
              y += mSelectorElementHeight;
-@@ -1689,26 +1658,17 @@ public class NumberPicker extends LinearLayout {
+@@ -1701,26 +1680,17 @@ public class NumberPicker extends LinearLayout {
              // draw the top divider
              int topOfTopDivider = mTopSelectionDividerTop;
              int bottomOfTopDivider = topOfTopDivider + mSelectionDividerHeight;
@@ -487,7 +632,7 @@ index e600b4f..e4b48ef 100644
  
      @Override
      public AccessibilityNodeProvider getAccessibilityNodeProvider() {
-@@ -1808,7 +1768,6 @@ public class NumberPicker extends LinearLayout {
+@@ -1820,7 +1790,6 @@ public class NumberPicker extends LinearLayout {
       * Resets the selector indices and clear the cached string representation of
       * these indices.
       */
@@ -495,7 +640,7 @@ index e600b4f..e4b48ef 100644
      private void initializeSelectorWheelIndices() {
          mSelectorIndexToStringCache.clear();
          int[] selectorIndices = mSelectorIndices;
-@@ -1860,8 +1819,7 @@ public class NumberPicker extends LinearLayout {
+@@ -1872,8 +1841,7 @@ public class NumberPicker extends LinearLayout {
       *
       * @param increment True to increment, false to decrement.
       */
@@ -505,7 +650,20 @@ index e600b4f..e4b48ef 100644
          if (mHasSelectorWheel) {
              hideSoftInput();
              if (!moveToFinalScrollerPosition(mFlingScroller)) {
-@@ -1887,7 +1845,7 @@ public class NumberPicker extends LinearLayout {
+@@ -1895,11 +1863,20 @@ public class NumberPicker extends LinearLayout {
+         }
+     }
+ 
++    public void stepByOne(boolean increment) {
++        if (!mWrapSelectorWheel
++                && ((increment && mValue >= mMaxValue)
++                        || (!increment && mValue <= mMinValue))) {
++            return;
++        }
++        changeValueByOne(increment);
++    }
++
+     private void initializeSelectorWheel() {
          initializeSelectorWheelIndices();
          int[] selectorIndices = mSelectorIndices;
          int totalTextHeight = selectorIndices.length * mTextSize;
@@ -514,7 +672,7 @@ index e600b4f..e4b48ef 100644
          float textGapCount = selectorIndices.length;
          mSelectorTextGapHeight = (int) (totalTextGapHeight / textGapCount + 0.5f);
          mSelectorElementHeight = mTextSize + mSelectorTextGapHeight;
-@@ -1902,7 +1860,7 @@ public class NumberPicker extends LinearLayout {
+@@ -1914,7 +1891,7 @@ public class NumberPicker extends LinearLayout {
  
      private void initializeFadingEdges() {
          setVerticalFadingEdgeEnabled(true);
@@ -523,16 +681,69 @@ index e600b4f..e4b48ef 100644
      }
  
      /**
-@@ -2051,7 +2009,7 @@ public class NumberPicker extends LinearLayout {
+@@ -2019,7 +1996,11 @@ public class NumberPicker extends LinearLayout {
+         } else {
+             if (mDisplayedValues != null) {
+                 int displayedValueIndex = selectorIndex - mMinValue;
+-                scrollSelectorValue = mDisplayedValues[displayedValueIndex];
++                scrollSelectorValue =
++                        displayedValueIndex >= 0
++                                        && displayedValueIndex < mDisplayedValues.length
++                                ? mDisplayedValues[displayedValueIndex]
++                                : "";
+             } else {
+                 scrollSelectorValue = formatNumber(selectorIndex);
+             }
+@@ -2057,13 +2038,24 @@ public class NumberPicker extends LinearLayout {
+          * find the correct value in the displayed values for the current
+          * number.
+          */
+-        String text = (mDisplayedValues == null) ? formatNumber(mValue)
+-                : mDisplayedValues[mValue - mMinValue];
++        int displayedValueIndex = mValue - mMinValue;
++        String text =
++                (mDisplayedValues == null)
++                        ? formatNumber(mValue)
++                        : displayedValueIndex >= 0
++                                        && displayedValueIndex < mDisplayedValues.length
++                                ? mDisplayedValues[displayedValueIndex]
++                                : "";
+         if (!TextUtils.isEmpty(text)) {
              CharSequence beforeText = mInputText.getText();
              if (!text.equals(beforeText.toString())) {
-                 mInputText.setText(text);
+-                mInputText.setText(text);
 -                if (AccessibilityManager.getInstance(mContext).isEnabled()) {
++                mUpdatingInputText = true;
++                try {
++                    mInputText.setText(text);
++                } finally {
++                    mUpdatingInputText = false;
++                }
 +                if (AccessibilityManager.getInstance(getContext()).isEnabled()) {
                      AccessibilityEvent event = AccessibilityEvent.obtain(
                              AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED);
                      mInputText.onInitializeAccessibilityEvent(event);
-@@ -2319,11 +2277,11 @@ public class NumberPicker extends LinearLayout {
+@@ -2127,7 +2119,7 @@ public class NumberPicker extends LinearLayout {
+         } else {
+             removeCallbacks(mBeginSoftInputOnLongPressCommand);
+         }
+-        postDelayed(mBeginSoftInputOnLongPressCommand, getLongPressTimeoutMillis());
++        postDelayed(mBeginSoftInputOnLongPressCommand, ViewConfiguration.getLongPressTimeout());
+     }
+ 
+     /**
+@@ -2248,6 +2240,10 @@ public class NumberPicker extends LinearLayout {
+                 mSetSelectionCommand.cancel();
+             }
+ 
++            if (mUpdatingInputText && mDisplayedValues == null && mFormatter != null) {
++                return null;
++            }
++
+             if (mDisplayedValues == null) {
+                 CharSequence filtered = super.filter(source, start, end, dest, dstart, dend);
+                 if (filtered == null) {
+@@ -2331,11 +2327,11 @@ public class NumberPicker extends LinearLayout {
              NumberPicker.this.removeCallbacks(this);
              if (mIncrementVirtualButtonPressed) {
                  mIncrementVirtualButtonPressed = false;
@@ -546,7 +757,16 @@ index e600b4f..e4b48ef 100644
              }
          }
  
-@@ -2348,11 +2306,11 @@ public class NumberPicker extends LinearLayout {
+@@ -2343,7 +2339,7 @@ public class NumberPicker extends LinearLayout {
+             cancel();
+             mMode = MODE_PRESS;
+             mManagedButton = button;
+-            NumberPicker.this.postDelayed(this, mTapTimeoutMillis);
++            NumberPicker.this.postDelayed(this, ViewConfiguration.getTapTimeout());
+         }
+ 
+         public void buttonTapped(int button) {
+@@ -2360,11 +2356,11 @@ public class NumberPicker extends LinearLayout {
                      switch (mManagedButton) {
                          case BUTTON_INCREMENT: {
                              mIncrementVirtualButtonPressed = true;
@@ -560,7 +780,7 @@ index e600b4f..e4b48ef 100644
                          }
                      }
                  } break;
-@@ -2364,7 +2322,7 @@ public class NumberPicker extends LinearLayout {
+@@ -2376,7 +2372,7 @@ public class NumberPicker extends LinearLayout {
                                          ViewConfiguration.getPressedStateDuration());
                              }
                              mIncrementVirtualButtonPressed ^= true;
@@ -569,7 +789,7 @@ index e600b4f..e4b48ef 100644
                          } break;
                          case BUTTON_DECREMENT: {
                              if (!mDecrementVirtualButtonPressed) {
-@@ -2372,7 +2330,7 @@ public class NumberPicker extends LinearLayout {
+@@ -2384,7 +2380,7 @@ public class NumberPicker extends LinearLayout {
                                          ViewConfiguration.getPressedStateDuration());
                              }
                              mDecrementVirtualButtonPressed ^= true;
@@ -578,7 +798,19 @@ index e600b4f..e4b48ef 100644
                          }
                      }
                  } break;
-@@ -2440,7 +2398,7 @@ public class NumberPicker extends LinearLayout {
+@@ -2428,7 +2424,10 @@ public class NumberPicker extends LinearLayout {
+         @Override
+         public void run() {
+             mPosted = false;
+-            mInputText.setSelection(mSelectionStart, mSelectionEnd);
++            int textLength = mInputText.length();
++            int selectionStart = Math.max(0, Math.min(mSelectionStart, textLength));
++            int selectionEnd = Math.max(selectionStart, Math.min(mSelectionEnd, textLength));
++            mInputText.setSelection(selectionStart, selectionEnd);
+         }
+     }
+ 
+@@ -2452,7 +2451,7 @@ public class NumberPicker extends LinearLayout {
      /**
       * @hide
       */
@@ -587,7 +819,7 @@ index e600b4f..e4b48ef 100644
  
          public CustomEditText(Context context, AttributeSet attrs) {
              super(context, attrs);
-@@ -2488,30 +2446,30 @@ public class NumberPicker extends LinearLayout {
+@@ -2500,30 +2499,30 @@ public class NumberPicker extends LinearLayout {
          public AccessibilityNodeInfo createAccessibilityNodeInfo(int virtualViewId) {
              switch (virtualViewId) {
                  case View.NO_ID:
@@ -627,7 +859,7 @@ index e600b4f..e4b48ef 100644
              if (TextUtils.isEmpty(searched)) {
                  return Collections.emptyList();
              }
-@@ -2546,20 +2504,20 @@ public class NumberPicker extends LinearLayout {
+@@ -2558,20 +2557,20 @@ public class NumberPicker extends LinearLayout {
                          case AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS: {
                              if (mAccessibilityFocusedView != virtualViewId) {
                                  mAccessibilityFocusedView = virtualViewId;
@@ -651,7 +883,7 @@ index e600b4f..e4b48ef 100644
                              if (NumberPicker.this.isEnabled()
                                      && (getWrapSelectorWheel() || getValue() < getMaxValue())) {
                                  changeValueByOne(true);
-@@ -2567,7 +2525,7 @@ public class NumberPicker extends LinearLayout {
+@@ -2579,7 +2578,7 @@ public class NumberPicker extends LinearLayout {
                              }
                          } return false;
                          case AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD:
@@ -660,7 +892,7 @@ index e600b4f..e4b48ef 100644
                              if (NumberPicker.this.isEnabled()
                                      && (getWrapSelectorWheel() || getValue() > getMinValue())) {
                                  changeValueByOne(false);
-@@ -2642,7 +2600,7 @@ public class NumberPicker extends LinearLayout {
+@@ -2654,7 +2653,7 @@ public class NumberPicker extends LinearLayout {
                                  mAccessibilityFocusedView = virtualViewId;
                                  sendAccessibilityEventForVirtualView(virtualViewId,
                                          AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
@@ -669,7 +901,7 @@ index e600b4f..e4b48ef 100644
                                  return true;
                              }
                          } return false;
-@@ -2651,7 +2609,7 @@ public class NumberPicker extends LinearLayout {
+@@ -2663,7 +2662,7 @@ public class NumberPicker extends LinearLayout {
                                  mAccessibilityFocusedView = UNDEFINED;
                                  sendAccessibilityEventForVirtualView(virtualViewId,
                                          AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
@@ -678,7 +910,7 @@ index e600b4f..e4b48ef 100644
                                  return true;
                              }
                          } return false;
-@@ -2673,7 +2631,7 @@ public class NumberPicker extends LinearLayout {
+@@ -2685,7 +2684,7 @@ public class NumberPicker extends LinearLayout {
                                  mAccessibilityFocusedView = virtualViewId;
                                  sendAccessibilityEventForVirtualView(virtualViewId,
                                          AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
@@ -687,7 +919,7 @@ index e600b4f..e4b48ef 100644
                                  return true;
                              }
                          } return false;
-@@ -2682,7 +2640,7 @@ public class NumberPicker extends LinearLayout {
+@@ -2694,7 +2693,7 @@ public class NumberPicker extends LinearLayout {
                                  mAccessibilityFocusedView = UNDEFINED;
                                  sendAccessibilityEventForVirtualView(virtualViewId,
                                          AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
@@ -696,7 +928,7 @@ index e600b4f..e4b48ef 100644
                                  return true;
                              }
                          } return false;
-@@ -2713,7 +2671,7 @@ public class NumberPicker extends LinearLayout {
+@@ -2725,7 +2724,7 @@ public class NumberPicker extends LinearLayout {
          }
  
          private void sendAccessibilityEventForVirtualText(int eventType) {
@@ -705,7 +937,7 @@ index e600b4f..e4b48ef 100644
                  AccessibilityEvent event = AccessibilityEvent.obtain(eventType);
                  mInputText.onInitializeAccessibilityEvent(event);
                  mInputText.onPopulateAccessibilityEvent(event);
-@@ -2723,11 +2681,11 @@ public class NumberPicker extends LinearLayout {
+@@ -2735,11 +2734,11 @@ public class NumberPicker extends LinearLayout {
          }
  
          private void sendAccessibilityEventForVirtualButton(int virtualViewId, int eventType,
@@ -720,7 +952,7 @@ index e600b4f..e4b48ef 100644
                  event.getText().add(text);
                  event.setEnabled(NumberPicker.this.isEnabled());
                  event.setSource(NumberPicker.this, virtualViewId);
-@@ -2736,7 +2694,7 @@ public class NumberPicker extends LinearLayout {
+@@ -2748,7 +2747,7 @@ public class NumberPicker extends LinearLayout {
          }
  
          private void findAccessibilityNodeInfosByTextInChild(String searchedLowerCase,
@@ -729,16 +961,16 @@ index e600b4f..e4b48ef 100644
              switch (virtualViewId) {
                  case VIRTUAL_VIEW_ID_DECREMENT: {
                      String text = getVirtualDecrementButtonText();
-@@ -2782,7 +2740,7 @@ public class NumberPicker extends LinearLayout {
+@@ -2794,7 +2793,7 @@ public class NumberPicker extends LinearLayout {
              }
              Rect boundsInParent = mTempRect;
              boundsInParent.set(left, top, right, bottom);
 -            info.setVisibleToUser(isVisibleToUser(boundsInParent));
-+//            info.setVisibleToUser(isVisibleToUser(boundsInParent));
++            info.setVisibleToUser(NumberPicker.this.isShown());
              info.setBoundsInParent(boundsInParent);
              Rect boundsInScreen = boundsInParent;
              int[] locationOnScreen = mTempArray;
-@@ -2793,10 +2751,10 @@ public class NumberPicker extends LinearLayout {
+@@ -2805,10 +2804,10 @@ public class NumberPicker extends LinearLayout {
          }
  
          private AccessibilityNodeInfo createAccessibilityNodeInfoForVirtualButton(int virtualViewId,
@@ -751,16 +983,16 @@ index e600b4f..e4b48ef 100644
              info.setSource(NumberPicker.this, virtualViewId);
              info.setParent(NumberPicker.this);
              info.setText(text);
-@@ -2806,7 +2764,7 @@ public class NumberPicker extends LinearLayout {
+@@ -2818,7 +2817,7 @@ public class NumberPicker extends LinearLayout {
              info.setAccessibilityFocused(mAccessibilityFocusedView == virtualViewId);
              Rect boundsInParent = mTempRect;
              boundsInParent.set(left, top, right, bottom);
 -            info.setVisibleToUser(isVisibleToUser(boundsInParent));
-+//            info.setVisibleToUser(isVisibleToUser(boundsInParent));
++            info.setVisibleToUser(NumberPicker.this.isShown());
              info.setBoundsInParent(boundsInParent);
              Rect boundsInScreen = boundsInParent;
              int[] locationOnScreen = mTempArray;
-@@ -2828,10 +2786,10 @@ public class NumberPicker extends LinearLayout {
+@@ -2840,10 +2839,10 @@ public class NumberPicker extends LinearLayout {
          }
  
          private AccessibilityNodeInfo createAccessibilityNodeInfoForNumberPicker(int left, int top,
@@ -773,8 +1005,17 @@ index e600b4f..e4b48ef 100644
              info.setSource(NumberPicker.this);
  
              if (hasVirtualDecrementButton()) {
-@@ -2847,21 +2805,21 @@ public class NumberPicker extends LinearLayout {
+@@ -2857,23 +2856,30 @@ public class NumberPicker extends LinearLayout {
+             info.setParent((View) getParentForAccessibility());
+             info.setEnabled(NumberPicker.this.isEnabled());
              info.setScrollable(true);
++            info.setContentDescription(NumberPicker.this.getContentDescription());
++            info.setRangeInfo(
++                    AccessibilityNodeInfo.RangeInfo.obtain(
++                            AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT,
++                            getMinValue(),
++                            getMaxValue(),
++                            getValue()));
              info.setAccessibilityFocused(mAccessibilityFocusedView == View.NO_ID);
  
 -            final float applicationScale =
@@ -789,7 +1030,7 @@ index e600b4f..e4b48ef 100644
              info.setBoundsInParent(boundsInParent);
  
 -            info.setVisibleToUser(isVisibleToUser());
-+//            info.setVisibleToUser(isVisibleToUser());
++            info.setVisibleToUser(NumberPicker.this.isShown());
  
              Rect boundsInScreen = boundsInParent;
              int[] locationOnScreen = mTempArray;
@@ -800,7 +1041,7 @@ index e600b4f..e4b48ef 100644
              info.setBoundsInScreen(boundsInScreen);
  
              if (mAccessibilityFocusedView != View.NO_ID) {
-@@ -2922,3 +2880,11 @@ public class NumberPicker extends LinearLayout {
+@@ -2934,3 +2940,11 @@ public class NumberPicker extends LinearLayout {
          return String.format(Locale.getDefault(), "%d", value);
      }
  }
@@ -812,4 +1053,3 @@ index e600b4f..e4b48ef 100644
 +        return accessibilityManager;
 +    }
 +}
-\ No newline at end of file
