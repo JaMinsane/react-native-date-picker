@@ -992,7 +992,7 @@ index 8396c7a..4eb4fbb 100644
              info.setBoundsInParent(boundsInParent);
              Rect boundsInScreen = boundsInParent;
              int[] locationOnScreen = mTempArray;
-@@ -2840,10 +2839,10 @@ public class NumberPicker extends LinearLayout {
+@@ -2840,10 +2839,15 @@ public class NumberPicker extends LinearLayout {
          }
  
          private AccessibilityNodeInfo createAccessibilityNodeInfoForNumberPicker(int left, int top,
@@ -1003,9 +1003,14 @@ index 8396c7a..4eb4fbb 100644
 -            info.setPackageName(mContext.getPackageName());
 +            info.setPackageName(getContext().getPackageName());
              info.setSource(NumberPicker.this);
++            int viewId = NumberPicker.this.getId();
++            if (viewId != View.NO_ID) {
++                info.setViewIdResourceName(
++                        NumberPicker.this.getResources().getResourceName(viewId));
++            }
  
              if (hasVirtualDecrementButton()) {
-@@ -2857,23 +2856,30 @@ public class NumberPicker extends LinearLayout {
+@@ -2857,23 +2861,30 @@ public class NumberPicker extends LinearLayout {
              info.setParent((View) getParentForAccessibility());
              info.setEnabled(NumberPicker.this.isEnabled());
              info.setScrollable(true);
@@ -1041,7 +1046,7 @@ index 8396c7a..4eb4fbb 100644
              info.setBoundsInScreen(boundsInScreen);
  
              if (mAccessibilityFocusedView != View.NO_ID) {
-@@ -2934,3 +2940,11 @@ public class NumberPicker extends LinearLayout {
+@@ -2934,3 +2945,11 @@ public class NumberPicker extends LinearLayout {
          return String.format(Locale.getDefault(), "%d", value);
      }
  }

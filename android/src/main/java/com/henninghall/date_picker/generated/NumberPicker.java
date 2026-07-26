@@ -2844,6 +2844,11 @@ public class NumberPicker extends LinearLayout {
             info.setClassName(NumberPicker.class.getName());
             info.setPackageName(getContext().getPackageName());
             info.setSource(NumberPicker.this);
+            int viewId = NumberPicker.this.getId();
+            if (viewId != View.NO_ID) {
+                info.setViewIdResourceName(
+                        NumberPicker.this.getResources().getResourceName(viewId));
+            }
 
             if (hasVirtualDecrementButton()) {
                 info.addChild(NumberPicker.this, VIRTUAL_VIEW_ID_DECREMENT);
